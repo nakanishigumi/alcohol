@@ -143,6 +143,7 @@ header #confBtn,header #admBtn{white-space:nowrap}
 #edit .btns{display:flex;gap:8px;margin-top:18px}#edit .btns button{flex:1;border-radius:12px;padding:14px 6px;font-size:18px;font-weight:700;border:2px solid #cfd9d5;background:#fff}
 #edit .btns .ok{background:#1e8e3e;border-color:#1e8e3e;color:#fff}#edit .btns .del{border-color:#c5221f;color:#c5221f}
 .devs h3{margin:22px 0 8px;font-size:19px}
+.devs select.own{padding:10px;font-size:16px;border:1px solid #e8710a;border-radius:10px;background:#fff;max-width:160px}
 .devs .it .nm small b{color:#14503f}
 .devs .it button.ok2{border-color:#1e8e3e;color:#1e8e3e}
 .devs .it.pend{background:#fff4e0}.devs .it.off{opacity:.6}
@@ -161,6 +162,10 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
 .cam video{height:100%;transform:scaleX(-1)}
 .cam span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:5px 10px;text-align:center}
 .cam.off video{display:none}
+.cam #camPh{display:none;height:100%;max-width:100%;object-fit:contain}.cam.fileph #camPh{display:block}.cam.fileph video{display:none}
+.camBtn{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);background:#1e8e3e;color:#fff;border-radius:12px;padding:12px 18px;font-size:18px;font-weight:700;white-space:nowrap;z-index:2}
+.camBtn input{display:none}.camBtn.hide{display:none}
+.cam.fileph .camBtn{left:auto;right:8px;top:8px;bottom:auto;transform:none;font-size:15px;padding:8px 12px;opacity:.92}
 .it img.face{width:84px;height:63px;object-fit:cover;border-radius:8px;background:#ddd}
 .it .noface{width:84px;height:63px;border-radius:8px;background:#eee;color:#888;font-size:12px;display:flex;align-items:center;justify-content:center}
 .flash{position:fixed;inset:0;background:#fff;opacity:.8;z-index:60;pointer-events:none}
@@ -235,7 +240,8 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
         <button class="back" onclick="home()">やめる（名前の画面に戻る）</button>
       </div>
       <div class="box">
-        <div class="cam"><video id="cam" autoplay playsinline muted></video><span id="camTip">顔とチェッカーの画面が映るようにしてください。「記録する」で自動で撮ります</span></div>
+        <div class="cam"><video id="cam" autoplay playsinline muted></video><img id="camPh" alt=""><span id="camTip">顔とチェッカーの画面が映るようにしてください。「記録する」で自動で撮ります</span>
+          <label class="camBtn hide" id="camBtn">📷 写真を撮る<input type="file" accept="image/*" capture="user" id="camFile" onchange="camFile(this)"></label></div>
         <div class="pad" id="pad"></div>
         <button class="go" id="iGo" onclick="goNext()"></button>
       </div>
@@ -342,7 +348,8 @@ const ld = (k, d) => { try{ return JSON.parse(localStorage.getItem("alc_" + k)) 
 const sv = (k, v) => { try{ localStorage.setItem("alc_" + k, JSON.stringify(v)); }catch(e){} };
 let RECS = ld("recs", []), MST = ld("mst", {drivers: [], cars: []}), Q = ld("q", []);
 let cur = null, val = "", KEY = "", keyTimer = null, AK = "", akTimer = null, KMODE = "conf";
-let ADMIN = ld("admin", false);   // この端末が「管理用」（確認キーなしで確認者の画面に入れる）
+let ADMIN = ld("admin", false);
+let OWNER = ld("owner", "");   // 個人版の端末の本人（管理の画面の「端末」で決める）。決まっていれば名前はその人だけ出す   // この端末が「管理用」（確認キーなしで確認者の画面に入れる）
 /* 端末の合言葉：この端末が会社のものだと同期サーバに示す。管理者が1回だけ入れる（このファイルには書かない） */
 const dkNorm = k => String(k || "").replace(/[\s\-]/g, "").toLowerCase();
 let DK = dkNorm(ld("dk", "")), dkBad = false;
@@ -407,7 +414,7 @@ function goBack(){ if(VIEW === "inp" && step === 2){ setStep(1); return; } home(
 
 /* ① 名前 */
 function home(){
-  cur = null; show("home"); camLater();
+  cur = null; show("home"); camLater(); camReset();
   $("ck").classList.remove("on"); $("lw").classList.remove("on");
   const btn = n => {
     const m = mine(n), pre = m.find(r => r.kind === "前"), post = m.find(r => r.kind === "後");
@@ -420,11 +427,13 @@ function home(){
   const groups = [["工事課", ""], ["監理課", ""], ["", "その他"], ["総務課", "総務課（社用車を使うときだけ）"], ["役員", "役員（社用車を運転するときだけ）"]];
   const known = ["工事課", "監理課", "総務課", "役員"];
   $("names").innerHTML = groups.map(([g, label]) => {
-    const l = MST.drivers.filter(n => g ? dept(n) === g : !known.includes(dept(n)));
+    const l = MST.drivers.filter(n => (!OWNER || n === OWNER) && (g ? dept(n) === g : !known.includes(dept(n))));
     if(!l.length) return "";
     return `<div class="grp ${g === "総務課" || g === "役員" ? "sub" : ""}">${esc(label || g)}</div>` + l.map(btn).join("");
   }).join("");
-  $("homeNote").textContent = MST.drivers.length ? ""
+  $("homeNote").textContent = OWNER && !MST.drivers.includes(OWNER) ? "この端末の本人（" + OWNER + "）が名簿にいません。管理者に伝えてください。"
+    : OWNER ? "この端末は " + OWNER + " さん専用です。"
+    : MST.drivers.length ? ""
     : (SYNC_URL && !(DK && !dkBad) && DEVST !== "ok") ? (DEVST === "pending" ? "この端末は管理者の承認待ちです。承認されると名前が並びます。" : "この端末はまだ使えません。右上のボタンから申請してください。")
     : "名簿を読み込んでいます…（スプレッドシートの「名簿」シートA列に名前を書いてください）";
   const n = today().filter(r => !r.confirmer).length;
@@ -434,24 +443,51 @@ function home(){
 
 /* カメラ（前面） */
 let STREAM = null;
+let FILEPH = "";   // カメラが動かない端末で、スマホのカメラで撮った写真
 async function camOn(){
   clearTimeout(window._camT);
   const box = $("cam").parentNode;
+  if(FILEPH) return;
   try{
-    if(!STREAM) STREAM = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}, audio: false});
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name: "NoApi"};
+    if(!STREAM){
+      try{ STREAM = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}, audio: false}); }
+      catch(e){ if(e && (e.name === "OverconstrainedError" || e.name === "NotReadableError" || e.name === "AbortError")) STREAM = await navigator.mediaDevices.getUserMedia({video: true, audio: false}); else throw e; }   // 細かい条件で断られたら、条件なしでもう一度
+    }
     $("cam").srcObject = STREAM; box.classList.remove("off");
     $("camTip").textContent = "顔とチェッカーの画面が映るようにしてください。「記録する」で自動で撮ります";
+    $("camBtn").classList.add("hide");
   }catch(e){
     box.classList.add("off");
-    $("camTip").textContent = "カメラが使えません（写真なしで記録されます）";
+    const n = e && e.name;
+    $("camTip").textContent = n === "NotAllowedError" ? "カメラの許可がありません。下のボタンで写真を撮ってください（設定でカメラを許可すると次から自動になります）"
+      : n === "NoApi" ? "このアプリ内のブラウザではカメラが動きません。下のボタンで写真を撮ってください（Safari・Chromeで開くと自動になります）"
+      : "カメラが動きませんでした。下のボタンで写真を撮ってください";
+    $("camBtn").classList.remove("hide");
   }
 }
+/* スマホのカメラで撮った写真を小さくして使う */
+function camFile(inp){
+  const f = inp.files && inp.files[0]; inp.value = ""; if(!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const w = 400, h = Math.round(w * img.naturalHeight / img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+    FILEPH = c.toDataURL("image/jpeg", 0.6);
+    $("camPh").src = FILEPH; $("cam").parentNode.classList.add("fileph"); $("cam").parentNode.classList.remove("off");
+    $("camTip").textContent = "写真を撮りました（撮り直すときは下のボタン）"; $("camBtn").firstChild.textContent = "📷 撮り直す";
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("写真を読めませんでした。もう一度撮ってください"); };
+  img.src = url;
+}
+function camReset(){ FILEPH = ""; const b = $("cam").parentNode; b.classList.remove("fileph"); $("camPh").removeAttribute("src"); $("camBtn").firstChild.textContent = "📷 写真を撮る"; }
 function camOff(){ clearTimeout(window._camT); if(STREAM){ STREAM.getTracks().forEach(t => t.stop()); STREAM = null; } }
 /* カメラは止めずに使い回す（起動し直すたびにiPadが許可を聞き直すことがあるため）。3分だれも使わなければ止める */
 function camLater(){ clearTimeout(window._camT); window._camT = setTimeout(camOff, 180000); }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") camOff(); });
 function snap(){
   const v = $("cam");
+  if(FILEPH) return FILEPH;
   if(!STREAM || !v.videoWidth) return "";
   const w = 400, h = Math.round(w * v.videoHeight / v.videoWidth);
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -567,14 +603,17 @@ function ckOpen(){
   $("ck").classList.add("on");
 }
 function ckClose(){ $("ck").classList.remove("on"); CKPH = ""; }
-function ckGo(){ $("ck").classList.remove("on"); record(CKPH); CKPH = ""; }
+function ckGo(){
+  if(!CKPH && OWNER && !confirm("写真がありません。写真がないと管理者が確かめられないので、記録したあと管理者に電話してください。\n写真なしで記録しますか？")) return;
+  $("ck").classList.remove("on"); record(CKPH); CKPH = "";
+}
 function record(pre){
   if(!cur) return;
   const hs = carsOf(plate), v = num(), kind = nextKind(cur), car = hs.length === 1 ? hs[0].no : plate, who = cur;
   const rec = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: ymd(), kind, at: now(), driver: who, car, value: v.toFixed(2), status: v > 0 ? "運転不可" : "確認待ち"};
   const ph = pre || snap();
   if(ph){ rec.hasPh = 1; PH[rec.id] = ph; phPut(rec.id, {d: rec.date, img: ph}); }   // 送信待ちの記録には写真そのものは入れない
-  Q.push({action: "submit", rec}); svQ(); camLater();
+  Q.push({action: "submit", rec}); svQ(); camLater(); camReset();
   clearTimeout(window._idle);
   $("fin").className = "fin" + (v > 0 ? " ng" : "");
   $("fin").innerHTML = v > 0
@@ -727,14 +766,20 @@ function renderDevs(){
   const pend = Q.filter(a => /^dev/.test(a.action)).map(a => a.id);
   $("dList").innerHTML = `<h3>端末（${l.filter(d => d.st === "使用可").length}台が使用中${l.some(d => d.st === "申請中") ? `・申請 ${l.filter(d => d.st === "申請中").length}件` : ""}）</h3>` + (l.length ? l.map(d => {
     const me = d.id === DID, wait = pend.includes(d.id);
-    const nt = (d.admin ? `<b style="color:#1a73e8">管理用</b>　` : "") + (d.notify ? `<b style="color:#e8710a">個人版（通知あり）</b>` : `共用（通知なし）`);
+    const nt = (d.admin ? `<b style="color:#1a73e8">管理用</b>　` : "") + (d.notify ? `<b style="color:#e8710a">個人版（通知あり）</b>${d.owner ? "　本人：" + esc(d.owner) : `　<b style="color:#c5221f">本人が未設定</b>`}` : `共用（通知なし）`);
     const sub = d.st === "申請中" ? `申請 ${esc(d.req)}　照合番号 <b>${devCode(d.id)}</b>` : d.st === "使用可" ? `${nt}　承認 ${esc(d.ok)}（${esc(d.by)}）　最終通信 ${esc(d.seen || "—")}` : `止めています`;
     const btn = wait ? `<span class="note">送信中…</span>`
       : d.st === "申請中" ? `<button class="ok2" onclick="devDo('devok','${d.id}',true)">承認（個人版）</button><button class="ok2" onclick="devDo('devok','${d.id}',false)">承認（共用）</button><button onclick="devDo('devdel','${d.id}')">断る</button>`
-      : d.st === "使用可" ? `<button class="ok2" onclick="devDo('devnotify','${d.id}',${!d.notify})">${d.notify ? "共用にする" : "個人版にする"}</button><button class="ok2" onclick="devDo('devadmin','${d.id}',${!d.admin})">${d.admin ? "管理用をやめる" : "管理用にする"}</button>` + (me ? `<span class="note">この端末</span>` : `<button onclick="devDo('devstop','${d.id}')">止める</button>`)
+      : d.st === "使用可" ? (d.notify ? `<select class="own" onchange="devOwner('${d.id}', this.value)"><option value="">本人を選ぶ</option>${(MST.drivers || []).map(n => `<option${n === d.owner ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>` : "") + `<button class="ok2" onclick="devDo('devnotify','${d.id}',${!d.notify})">${d.notify ? "共用にする" : "個人版にする"}</button><button class="ok2" onclick="devDo('devadmin','${d.id}',${!d.admin})">${d.admin ? "管理用をやめる" : "管理用にする"}</button>` + (me ? `<span class="note">この端末</span>` : `<button onclick="devDo('devstop','${d.id}')">止める</button>`)
       : `<button class="ok2" onclick="devDo('devok','${d.id}')">使えるように戻す</button>`;
     return `<div class="it ${d.st === "申請中" ? "pend" : d.st === "停止" ? "off" : ""}"><div class="nm">${esc(d.name)}<small>${esc(d.who)}${d.who ? "　" : ""}${sub}</small></div>${btn}</div>`;
   }).join("") : `<p class="note">端末の一覧はまだありません（電波のある所で開くと出ます）</p>`);
+}
+function devOwner(id, owner){
+  if(!AK) return;
+  Q.push({action: "devowner", ak: AK, id, owner, name: $("aName").value, at: now()}); svQ();
+  const d = DEVS.find(x => x.id === id); if(d) d.owner = owner;
+  toast(owner ? "本人を " + owner + " さんにしました（その端末には、この名前だけが出ます）" : "本人の設定を外しました"); renderDevs(); sync();
 }
 function devDo(action, id, notify){
   if(!AK) return;
@@ -1018,7 +1063,7 @@ async function sync(manual){
       if(d.devices){ DEVS = d.devices; }
       if(d.adm){ ADM = d.adm; }
       if(d.akBad && AK){ AK = ""; ADM = null; toast("⚠ 管理パスワードが違います"); if(VIEW === "adm") keyAsk("adm"); }
-      if(d.me){ ADMIN = !!d.me.admin; sv("admin", ADMIN); if(!ADMIN && KEY === "@admin") KEY = ""; if(!ADMIN && AK === "@admin") AK = ""; }
+      if(d.me){ ADMIN = !!d.me.admin; sv("admin", ADMIN); OWNER = d.me.owner || ""; sv("owner", OWNER); if(!ADMIN && KEY === "@admin") KEY = ""; if(!ADMIN && AK === "@admin") AK = ""; }
       if(send.length){
         Q = Q.slice(send.length); svQ();
         for(const a of send) if(a.action === "submit" && a.rec.date !== ymd()) phDel(a.rec.id);   // 送った古い写真は端末から消す
