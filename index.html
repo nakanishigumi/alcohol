@@ -40,7 +40,7 @@ h2{font-size:22px;margin-bottom:14px;color:#14503f}
   .inp .box{display:contents}
   #iName{order:1;font-size:24px}#iKind{order:2}#iTeam{order:3}
   #lblVal{order:4}#iDisp{order:5}#lblCar{order:6}#iPlate{order:7}#iCar{order:8}
-  .inp .cam{order:9;height:min(72vw,300px);margin:4px 0}
+  .inp .cam{order:9;height:min(118vw,72vh);margin:4px 0}   /* 縦に持ったスマホでは、縦長（3:4くらい）で大きく映す */
   .inp .cam video{width:100%;height:100%;object-fit:cover}
   .cam span{font-size:14px}
   #pad{order:10;margin-top:4px;gap:8px}#pad button{font-size:26px;padding:9px 0}
@@ -456,7 +456,8 @@ async function camOn(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name: "NoApi"};
     if(STREAM && STREAM.getVideoTracks().some(t => t.readyState !== "live")){ STREAM.getTracks().forEach(t => t.stop()); STREAM = null; }   // 止まってしまったカメラは取り直す
     if(!STREAM){
-      try{ STREAM = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}, audio: false}); }
+      try{ const portrait = innerHeight > innerWidth;   // 縦に持っているときは縦長の映像をたのむ
+      STREAM = await navigator.mediaDevices.getUserMedia({video: {facingMode: "user", width: {ideal: portrait ? 480 : 640}, height: {ideal: portrait ? 640 : 480}}, audio: false}); }
       catch(e){ if(e && (e.name === "OverconstrainedError" || e.name === "NotReadableError" || e.name === "AbortError")) STREAM = await navigator.mediaDevices.getUserMedia({video: true, audio: false}); else throw e; }   // 細かい条件で断られたら、条件なしでもう一度
     }
     const v = $("cam");
