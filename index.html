@@ -40,7 +40,9 @@ h2{font-size:22px;margin-bottom:14px;color:#14503f}
   .inp .box{display:contents}
   #iName{order:1;font-size:24px}#iKind{order:2}#iTeam{order:3}
   #lblVal{order:4}#iDisp{order:5}#lblCar{order:6}#iPlate{order:7}#iCar{order:8}
-  .inp .cam{order:9;height:120px;margin:4px 0}
+  .inp .cam{order:9;height:min(72vw,300px);margin:4px 0}
+  .inp .cam video{width:100%;height:100%;object-fit:cover}
+  .cam span{font-size:14px}
   #pad{order:10;margin-top:4px;gap:8px}#pad button{font-size:26px;padding:9px 0}
   #iGo{order:11}.inp .back{order:12}
   .disp{font-size:44px!important;padding:6px 14px!important}
@@ -277,8 +279,8 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
       <div id="regForm">
         <div class="lbl">端末の名前</div>
         <input id="regName" type="text" maxlength="30" autocomplete="off" placeholder="例：玄関iPad／山田さんのスマホ">
-        <div class="lbl">使う人・置き場所</div>
-        <input id="regWho" type="text" maxlength="30" autocomplete="off" placeholder="例：工事課 山田／第2車庫">
+        <div class="lbl">使う人の名前（自分のスマホなら、あなたの名前）／共用なら置き場所</div>
+        <input id="regWho" type="text" maxlength="30" autocomplete="off" placeholder="例：山田 一郎／第2車庫">
         <button class="go" id="regGo" onclick="regSend()">申請する</button>
       </div>
       <p class="note">申請すると、管理者が別の端末の「確認者」の画面で承認します。承認されるまでも記録は付けられ、この端末の中にたまります（消えません）。</p>
@@ -349,7 +351,7 @@ const sv = (k, v) => { try{ localStorage.setItem("alc_" + k, JSON.stringify(v));
 let RECS = ld("recs", []), MST = ld("mst", {drivers: [], cars: []}), Q = ld("q", []);
 let cur = null, val = "", KEY = "", keyTimer = null, AK = "", akTimer = null, KMODE = "conf";
 let ADMIN = ld("admin", false);
-let OWNER = ld("owner", "");   // 個人版の端末の本人（管理の画面の「端末」で決める）。決まっていれば名前はその人だけ出す   // この端末が「管理用」（確認キーなしで確認者の画面に入れる）
+let OWNER = ld("owner", ""), PERSONAL = ld("personal", false);   // 個人版の端末の本人（管理の画面の「端末」で決める）。決まっていれば名前はその人だけ出す   // この端末が「管理用」（確認キーなしで確認者の画面に入れる）
 /* 端末の合言葉：この端末が会社のものだと同期サーバに示す。管理者が1回だけ入れる（このファイルには書かない） */
 const dkNorm = k => String(k || "").replace(/[\s\-]/g, "").toLowerCase();
 let DK = dkNorm(ld("dk", "")), dkBad = false;
@@ -427,12 +429,14 @@ function home(){
   const groups = [["工事課", ""], ["監理課", ""], ["", "その他"], ["総務課", "総務課（社用車を使うときだけ）"], ["役員", "役員（社用車を運転するときだけ）"]];
   const known = ["工事課", "監理課", "総務課", "役員"];
   $("names").innerHTML = groups.map(([g, label]) => {
+    if(PERSONAL && !OWNER && DEVST === "ok" && !(DK && !dkBad)) return "";   // 個人版で本人が決まっていない端末は、だれの名前も出さない
     const l = MST.drivers.filter(n => (!OWNER || n === OWNER) && (g ? dept(n) === g : !known.includes(dept(n))));
     if(!l.length) return "";
     return `<div class="grp ${g === "総務課" || g === "役員" ? "sub" : ""}">${esc(label || g)}</div>` + l.map(btn).join("");
   }).join("");
   $("homeNote").textContent = OWNER && !MST.drivers.includes(OWNER) ? "この端末の本人（" + OWNER + "）が名簿にいません。管理者に伝えてください。"
     : OWNER ? "この端末は " + OWNER + " さん専用です。"
+    : PERSONAL && DEVST === "ok" && !(DK && !dkBad) ? "この端末（個人版）は、まだ本人が決まっていません。管理者に「本人」を設定してもらってください。"
     : MST.drivers.length ? ""
     : (SYNC_URL && !(DK && !dkBad) && DEVST !== "ok") ? (DEVST === "pending" ? "この端末は管理者の承認待ちです。承認されると名前が並びます。" : "この端末はまだ使えません。右上のボタンから申請してください。")
     : "名簿を読み込んでいます…（スプレッドシートの「名簿」シートA列に名前を書いてください）";
@@ -1077,7 +1081,7 @@ async function sync(manual){
       if(d.devices){ DEVS = d.devices; }
       if(d.adm){ ADM = d.adm; }
       if(d.akBad && AK){ AK = ""; ADM = null; toast("⚠ 管理パスワードが違います"); if(VIEW === "adm") keyAsk("adm"); }
-      if(d.me){ ADMIN = !!d.me.admin; sv("admin", ADMIN); OWNER = d.me.owner || ""; sv("owner", OWNER); if(!ADMIN && KEY === "@admin") KEY = ""; if(!ADMIN && AK === "@admin") AK = ""; }
+      if(d.me){ ADMIN = !!d.me.admin; sv("admin", ADMIN); OWNER = d.me.owner || ""; sv("owner", OWNER); PERSONAL = !!d.me.personal; sv("personal", PERSONAL); if(!ADMIN && KEY === "@admin") KEY = ""; if(!ADMIN && AK === "@admin") AK = ""; }
       if(send.length){
         Q = Q.slice(send.length); svQ();
         for(const a of send) if(a.action === "submit" && a.rec.date !== ymd()) phDel(a.rec.id);   // 送った古い写真は端末から消す
