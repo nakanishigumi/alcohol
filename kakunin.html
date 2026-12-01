@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>アルコールチェック　直行直帰の確認</title>
+<title>アルコールチェック　個人版の記録の確認</title>
 <style>
 body{margin:0;font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;color:#1a1a1a;background:#f4f7f5}
 .w{max-width:520px;margin:0 auto;padding:14px}
@@ -25,7 +25,7 @@ body{margin:0;font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif
 </head>
 <body>
 <div class="w">
-  <div class="hd">アルコールチェック　直行直帰の確認</div>
+  <div class="hd">アルコールチェック　個人版の記録の確認</div>
   <div id="main"><p class="err">読み込み中…</p></div>
 </div>
 <script>
@@ -55,7 +55,7 @@ function draw(d){
   const done = r.by
     ? `<div class="done${r.st === "運転不可" ? " bad" : ""}"><b>${esc(r.st)}</b>　確認者 ${esc(r.by)}<br>${esc(r.byAt)}・${esc(r.how)}</div>`
     : (hit ? `<button class="btn ng" onclick="go('ng',this)">運転させない（確認した）</button>`
-           : `<button class="btn ok" onclick="go('ok',this)">顔と数字を見た・確認済みにする</button><button class="btn ng" onclick="go('ng',this)">運転させない</button>`);
+           : `<button class="btn ok" onclick="go('ok',this)">本人が吹いている写真を見た・確認済みにする</button><button class="btn ng" onclick="go('ng',this)">運転させない</button>`);
   m.innerHTML = (d.msg ? `<p class="msg">${esc(d.msg)}</p>` : "")
     + `<div class="ph">${img}</div>`
     + `<div class="info"><span class="nm">${esc(r.driver)} さん</span>　${esc(r.kind)}<br>${esc(r.at)}<br>数値 <span class="v" style="color:${hit ? "#c5221f" : "#1e8e3e"}">${esc(r.value)}</span> mg/L${hit ? `　<b style="color:#c5221f">酒気帯び あり</b>` : ""}<br>車 ${esc(r.car || "—")}</div>`

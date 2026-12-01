@@ -263,7 +263,7 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
         <button class="back" id="iBack" onclick="goBack()">やめる（名前の画面に戻る）</button>
       </div>
       <div class="box">
-        <div class="cam"><video id="cam" autoplay playsinline muted></video><img id="camPh" alt=""><span id="camTip">チェッカーに息を吹き込み、数字が出たら顔と数字を映して「📷 撮る」</span>
+        <div class="cam"><video id="cam" autoplay playsinline muted></video><img id="camPh" alt=""><span id="camTip">チェッカーをくわえて吹いているところを、顔と一緒に映して「📷 撮る」</span>
           <label class="camBtn hide" id="camBtn">📷 写真を撮る<input type="file" accept="image/*" capture="user" id="camFile" onchange="camFile(this)"></label>
           <button class="noPh hide" id="noPhBtn" onclick="noPh()">写真が撮れない</button></div>
         <div class="pad" id="pad"></div>
@@ -486,7 +486,7 @@ async function camOn(){
     v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.muted = true;
     if(v.srcObject !== STREAM) v.srcObject = STREAM;
     box.classList.remove("off");
-    $("camTip").textContent = "チェッカーに息を吹き込み、数字が出たら顔と数字を映して下の「📷 撮る」";
+    $("camTip").textContent = "チェッカーをくわえて吹いているところを、顔と一緒に映して下の「📷 撮る」";
     $("camBtn").classList.add("hide"); $("noPhBtn").classList.add("hide");
     const pl = v.play(); if(pl && pl.catch) pl.catch(() => {});   // iPhone は自分で再生しないと黒いままのことがある（待たない：映像が来ないと終わらないため）
     clearTimeout(window._camW);
