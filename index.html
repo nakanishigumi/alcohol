@@ -40,7 +40,13 @@ h2{font-size:22px;margin-bottom:14px;color:#14503f}
   .inp .box{display:contents}
   #iName{order:1;font-size:24px}#iKind{order:2}#iTeam{order:3}
   #lblVal{order:5}#iDisp{order:6}#lblCar{order:7}#iPlate{order:8}#iCar{order:9}
-  .inp .cam{order:4;height:min(118vw,72vh);margin:4px 0 8px}   /* 縦に持ったスマホでは、縦長（3:4くらい）で大きく映す */
+  .inp .cam{order:4;height:min(118vw,66vh);margin:4px 0 8px}
+  .thumb{order:3}
+  #iGo{position:sticky;bottom:10px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25)}   /* 押すボタンはいつも画面の下に見えるように */
+  .inp .back{display:none}   /* 戻るは上の「← 戻る」で */
+  #iTeam{order:13}
+  .inp.s0 .cam{height:min(118vw,calc(100svh - 330px));min-height:260px}
+  .steps span{font-size:12px;padding:7px 1px}   /* 縦に持ったスマホでは、縦長（3:4くらい）で大きく映す */
   .inp .cam video{width:100%;height:100%;object-fit:cover}
   .cam span{font-size:14px}
   #pad{order:10;margin-top:4px;gap:8px}#pad button{font-size:26px;padding:9px 0}
@@ -185,6 +191,15 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
 .disp.hit{color:#ff8a80}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .pad button{background:#fff;border:2px solid #cfe0d9;border-radius:14px;font-size:32px;font-weight:700;padding:14px 0}
+.steps{display:flex;gap:6px;margin:0 0 12px}.steps span{flex:1;text-align:center;padding:9px 2px;border-radius:10px;background:#e3ebe7;color:#5f6368;font-size:15px;font-weight:700}
+.steps span.on{background:#14503f;color:#fff}.steps span.done{background:#cfe8dc;color:#14503f}
+.inp.s0 #lblVal,.inp.s0 #iDisp,.inp.s0 #lblCar,.inp.s0 #iPlate,.inp.s0 #iCar,.inp.s0 #pad,.inp.s0 .thumb{display:none}
+.inp.s1 #lblCar,.inp.s1 #iPlate,.inp.s1 #iCar,.inp.s1 .cam,.inp.s1 #iTeam{display:none}
+.inp.s2 #lblVal,.inp.s2 #iDisp,.inp.s2 .cam,.inp.s2 #iTeam{display:none}
+.inp.s0 .cam{height:min(64vh,520px)}
+.thumb{display:flex;align-items:center;gap:10px;background:#e6f4ea;border-radius:12px;padding:6px 10px;margin:8px 0}.thumb img{height:56px;border-radius:8px}.thumb span{flex:1;font-weight:700;color:#1e8e3e}
+.thumb button{border:1px solid #14503f;background:#fff;color:#14503f;border-radius:10px;padding:8px 12px;font-size:15px}
+.cam .camBtn{display:none !important}
 .go{display:block;width:100%;margin-top:14px;border:none;border-radius:16px;padding:22px;font-size:26px;font-weight:800;color:#fff;background:#1e8e3e}
 .go.hit{background:#c5221f}
 .back{display:block;width:100%;margin-top:10px;border:none;border-radius:14px;padding:14px;font-size:18px;background:#e3ebe8;color:#14503f}
@@ -233,21 +248,22 @@ header button.backtop{background:#fff;color:#14503f;font-weight:700;font-size:17
 
   <!-- ② 数値 → 車のナンバー → 記録 -->
   <section id="v-inp" class="hide">
-    <div class="inp">
+    <div class="steps" id="iSteps"><span>① 撮る</span><span>② 呼気の数値</span><span>③ 車のナンバー</span><span>④ 記録</span></div>
+    <div class="inp s0" id="inpBox">
       <div class="box">
         <div class="who" id="iName"></div>
         <div class="kind" id="iKind"></div>
+        <div class="thumb" id="iThumb"><img id="thImg" alt=""><span id="thTx">写真 ✓</span></div>
         <button class="teambtn hide" id="iTeam" onclick="openTeam(cur)"></button>
-        <div class="lbl" id="lblVal">② チェッカーに出た数値</div>
+        <div class="lbl" id="lblVal">チェッカーに出た数値を入れる</div>
         <div class="disp" id="iDisp" onclick="setStep(1)">0.00 <small>mg/L</small></div>
-        <div class="lbl" id="lblCar">③ 車のナンバー（4桁）</div>
+        <div class="lbl" id="lblCar">乗る車のナンバー（4桁）を入れる</div>
         <div class="disp plate" id="iPlate" onclick="setStep(2)"></div>
         <div class="carhit" id="iCar"></div>
-        <button class="back" onclick="home()">やめる（名前の画面に戻る）</button>
+        <button class="back" id="iBack" onclick="goBack()">やめる（名前の画面に戻る）</button>
       </div>
       <div class="box">
-        <div class="cam"><b class="camLbl">① 測りながら写真を撮る</b><video id="cam" autoplay playsinline muted></video><img id="camPh" alt=""><span id="camTip">チェッカーに息を吹き込み、数字が出たら顔と数字を映して「📷 撮る」</span>
-          <button class="camBtn hide" id="shotBtn" onclick="shot()">📷 撮る</button>
+        <div class="cam"><video id="cam" autoplay playsinline muted></video><img id="camPh" alt=""><span id="camTip">チェッカーに息を吹き込み、数字が出たら顔と数字を映して「📷 撮る」</span>
           <label class="camBtn hide" id="camBtn">📷 写真を撮る<input type="file" accept="image/*" capture="user" id="camFile" onchange="camFile(this)"></label>
           <button class="noPh hide" id="noPhBtn" onclick="noPh()">写真が撮れない</button></div>
         <div class="pad" id="pad"></div>
@@ -418,7 +434,7 @@ const nextKind = n => { const m = mine(n); return m.some(r => r.kind === "前") 
 let VIEW = "home";
 function show(v){ VIEW = v; ["home", "inp", "fin", "conf", "key", "team", "lead", "dk", "adm"].forEach(x => $("v-" + x).classList.toggle("hide", x !== v)); $("backBtn").classList.toggle("hide", v === "home"); window.scrollTo(0, 0); }
 /* 左上の「← 戻る」：ナンバー入力中なら数値入力へ、それ以外は名前の画面へ */
-function goBack(){ if(VIEW === "inp" && step === 2){ setStep(1); return; } home(); }
+function goBack(){ if(VIEW === "inp" && step === 2){ setStep(1); return; } if(VIEW === "inp" && step === 1){ retake(); return; } home(); }
 
 /* ① 名前 */
 function home(){
@@ -470,16 +486,16 @@ async function camOn(){
     v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.muted = true;
     if(v.srcObject !== STREAM) v.srcObject = STREAM;
     box.classList.remove("off");
-    $("camTip").textContent = "チェッカーに息を吹き込み、数字が出たら顔と数字を映して「📷 撮る」";
-    $("camBtn").classList.add("hide"); $("noPhBtn").classList.add("hide"); $("shotBtn").classList.remove("hide");
+    $("camTip").textContent = "チェッカーに息を吹き込み、数字が出たら顔と数字を映して下の「📷 撮る」";
+    $("camBtn").classList.add("hide"); $("noPhBtn").classList.add("hide");
     const pl = v.play(); if(pl && pl.catch) pl.catch(() => {});   // iPhone は自分で再生しないと黒いままのことがある（待たない：映像が来ないと終わらないため）
     clearTimeout(window._camW);
     window._camW = setTimeout(() => {   // 3秒たっても映らなければ、スマホのカメラで撮るボタンを出す
       if(FILEPH || VIEW !== "inp") return;
       if(!v.videoWidth || v.paused){
         v.play().catch(() => {});
-        $("camTip").textContent = "カメラが映らないときは、下のボタンで写真を撮ってください";
-        $("camBtn").classList.remove("hide"); $("shotBtn").classList.add("hide"); $("noPhBtn").classList.remove("hide");
+        $("camTip").textContent = "カメラが映らないので、下のボタンでスマホのカメラを開いて撮ってください"; draw();
+        $("camBtn").classList.remove("hide"); $("noPhBtn").classList.remove("hide");
       }
     }, 3000);
   }catch(e){
@@ -488,24 +504,24 @@ async function camOn(){
     $("camTip").textContent = n === "NotAllowedError" ? "カメラの許可がありません。下のボタンで写真を撮ってください（設定でカメラを許可すると次から自動になります）"
       : n === "NoApi" ? "このアプリ内のブラウザではカメラが動きません。下のボタンで写真を撮ってください（Safari・Chromeで開くと自動になります）"
       : "カメラが動きませんでした。下のボタンで写真を撮ってください";
-    $("camBtn").classList.remove("hide"); $("shotBtn").classList.add("hide"); $("noPhBtn").classList.remove("hide");
+    $("camBtn").classList.remove("hide"); $("noPhBtn").classList.remove("hide"); draw();
   }
 }
 /* 「📷 撮る」：測っているその場の顔とチェッカーを撮って止めておく */
 let NOPH = false;
 function shot(){
   const v = $("cam");
-  if(FILEPH){ camReset(); camOn(); $("camTip").textContent = "もう一度、顔と数字を映して「📷 撮る」"; return; }   // 撮り直し：映像に戻す
   if(!STREAM || !v.videoWidth){ toast("カメラが映っていません"); return; }
   const w = 400, hh = Math.round(w * v.videoHeight / v.videoWidth), c = document.createElement("canvas"); c.width = w; c.height = hh;
   const x = c.getContext("2d"); x.translate(w, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, w, hh);   // 画面と同じ向き（鏡うつし）で残す
   FILEPH = c.toDataURL("image/jpeg", 0.6);
-  $("camPh").src = FILEPH; v.parentNode.classList.add("fileph"); v.parentNode.classList.remove("need");
-  $("shotBtn").textContent = "📷 撮り直す"; $("camTip").textContent = "撮りました。次に ② 数値 と ③ ナンバー を入れてください";
+  $("camPh").src = FILEPH; v.parentNode.classList.remove("need");
+  setStep(1);   // 撮ったら次（呼気の数値）へ
 }
+function retake(){ camReset(); setStep(0); camOn(); }
 function noPh(){
   if(!confirm("写真なしで記録します。記録したあと、管理者に電話して確かめてもらってください。よろしいですか？")) return;
-  NOPH = true; $("camTip").textContent = "写真なしで記録します（管理者に電話）"; $("noPhBtn").classList.add("hide");
+  NOPH = true; setStep(1);
 }
 /* スマホのカメラで撮った写真を小さくして使う */
 function camFile(inp){
@@ -515,13 +531,12 @@ function camFile(inp){
     const w = 400, h = Math.round(w * img.naturalHeight / img.naturalWidth), c = document.createElement("canvas"); c.width = w; c.height = h;
     c.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
     FILEPH = c.toDataURL("image/jpeg", 0.6);
-    $("camPh").src = FILEPH; $("cam").parentNode.classList.add("fileph"); $("cam").parentNode.classList.remove("off");
-    $("camTip").textContent = "撮りました。次に ② 数値 と ③ ナンバー を入れてください"; $("camBtn").firstChild.textContent = "📷 撮り直す";
+    $("camPh").src = FILEPH; setStep(1);
   };
   img.onerror = () => { URL.revokeObjectURL(url); toast("写真を読めませんでした。もう一度撮ってください"); };
   img.src = url;
 }
-function camReset(){ FILEPH = ""; NOPH = false; const b = $("cam").parentNode; b.classList.remove("fileph", "need"); $("camPh").removeAttribute("src"); $("camBtn").firstChild.textContent = "📷 写真を撮る"; $("shotBtn").textContent = "📷 撮る"; }
+function camReset(){ FILEPH = ""; NOPH = false; const b = $("cam").parentNode; b.classList.remove("fileph", "need"); $("camPh").removeAttribute("src"); }
 function camOff(){ clearTimeout(window._camT); if(STREAM){ STREAM.getTracks().forEach(t => t.stop()); STREAM = null; } }
 /* カメラは止めずに使い回す（起動し直すたびにiPadが許可を聞き直すことがあるため）。3分だれも使わなければ止める */
 function camLater(){ clearTimeout(window._camT); window._camT = setTimeout(camOff, 180000); }
@@ -538,7 +553,7 @@ function snap(){
 }
 
 /* ② 車両と数値 */
-let step = 1, plate = "";
+let step = 0, plate = "";   // 0=写真を撮る 1=呼気の数値 2=車のナンバー
 let FT = null;   // 「記録しました」画面から戻るタイマー（次の人が押したら止める）
 function pick(n){
   clearTimeout(FT);
@@ -551,14 +566,15 @@ function pick(n){
   const tl = leaders().includes(n) ? team(n).length : -1;
   $("iTeam").classList.toggle("hide", tl < 0);
   $("iTeam").textContent = tl > 0 ? `班員を確認する（${tl}人待ち）` : "班員を確認する（いまは待ちなし）";
-  setStep(1);
+  camReset(); setStep(0);
   show("inp"); camOn();
   clearTimeout(window._idle); window._idle = setTimeout(home, 90000);   // 放置されたら名前の画面へ戻る
 }
-function setStep(n){ step = n; draw(); }
+function setStep(n){ const ch = step !== n; step = n; draw(); if(ch && VIEW === "inp") window.scrollTo(0, 0); }
 function leaders(){ return MST.leaders || []; }
 /* 数値は右から詰める（5→0.05、1,5→0.15）。ナンバーは4桁まで */
 function key(k){
+  if(step === 0) return;
   if(step === 1){
     if(k === "消す") val = val.slice(0, -1);
     else if(val.length < 3) val = (val + k).replace(/^0+/, "").slice(0, 3);
@@ -576,7 +592,7 @@ document.addEventListener("keydown", ev => {
   if($("lw").classList.contains("on")) return;
   if(/^[0-9]$/.test(ev.key)){ ev.preventDefault(); key(ev.key); }
   else if(ev.key === "Backspace"){ ev.preventDefault(); key("消す"); }
-  else if(ev.key === "Enter"){ ev.preventDefault(); goNext(); }
+  else if(ev.key === "Enter" || (ev.key === " " && step === 0)){ ev.preventDefault(); goNext(); }
 });
 /* 会社の車の照合：ナンバー4桁（先頭の0は無視）で「車両」シートの一覧と突き合わせる */
 const LIC_RANK = ["普通", "準中型（5t限定）", "準中型", "中型（8t限定）", "中型", "大型"];
@@ -614,10 +630,19 @@ function draw(){
   drawCar();
   $("iDisp").classList.toggle("on", step === 1); $("lblVal").classList.toggle("on", step === 1);
   $("iPlate").classList.toggle("on", step === 2); $("lblCar").classList.toggle("on", step === 2);
-  $("iGo").classList.toggle("hit", hit);
-  $("iGo").textContent = step === 1 ? "次へ（車のナンバー）" : (hit ? "記録する（運転できません）" : "記録する");
+  $("iGo").classList.toggle("hit", hit && step === 2);
+  const box = $("inpBox"); box.classList.remove("s0", "s1", "s2"); box.classList.add("s" + step);
+  [...$("iSteps").children].forEach((s, i) => { s.classList.toggle("on", i === step); s.classList.toggle("done", i < step); });
+  const camNg = !$("camBtn").classList.contains("hide");
+  $("iGo").textContent = step === 0 ? (camNg ? "📷 写真を撮る（カメラを開く）" : "📷 撮る") : step === 1 ? "次へ（車のナンバー）" : (hit ? "記録する（運転できません）" : "記録する");
+  $("iBack").textContent = step === 0 ? "やめる（名前の画面に戻る）" : step === 1 ? "← 写真を撮り直す" : "← 数値に戻る";
+  $("thImg").style.display = FILEPH ? "" : "none"; $("thImg").src = FILEPH || ""; $("thTx").textContent = FILEPH ? "写真 ✓" : "写真なし（管理者に電話）";
 }
 function goNext(){
+  if(step === 0){   // ① 撮る：カメラが映っていればその場で撮る。映らなければスマホのカメラを開く
+    if(STREAM && $("cam").videoWidth && $("camBtn").classList.contains("hide")) shot(); else $("camFile").click();
+    return;
+  }
   if(step === 1){ setStep(2); return; }
   if(plate.length < 1){ toast("車のナンバー（4桁）を入れてください"); return; }
   if($("iCar").classList.contains("warn")){   // 免許が足りない・免許なしのときは、記録の前に必ず止めて見せる
@@ -634,7 +659,7 @@ function ckOpen(){
   if(!FILEPH && !NOPH){   // 写真は測っているときに先に撮る（記録の順番：撮る→数値→ナンバー→記録）
     const b = $("cam").parentNode; b.classList.remove("need"); void b.offsetWidth; b.classList.add("need");
     b.scrollIntoView({behavior: "smooth", block: "center"});
-    toast("先に ① で、顔とチェッカーの数字の写真を撮ってください"); return;
+    toast("先に写真を撮ってください"); setStep(0); camOn(); return;
   }
   CKPH = FILEPH || "";
   $("ckImg").src = CKPH || ""; $("ckImg").style.display = CKPH ? "" : "none";
